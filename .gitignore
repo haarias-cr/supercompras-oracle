@@ -1,0 +1,17 @@
+*.aux
+*.log
+*.out
+*.synctex.gz
+*.fdb_latexmk
+*.fls
+*.bbl
+*.blg
+.DS_Store
+Thumbs.db
+.env
+*.pyc
+__pycache__/
+latex/
+*.pdf
+scripts/vm_*.py
+scripts/vm_restart_docker.py
