@@ -12,7 +12,7 @@ wait_oracle() {
   echo "=== Esperar base de datos ==="
   for i in $(seq 1 36); do
     if podman exec "$CONTAINER" bash -lc \
-      "echo 'SELECT 1 FROM dual;' | sqlplus -s sys/${ORACLE_PW}@localhost/XE as sysdba" \
+      "echo 'SELECT 1 FROM dual;' | sqlplus -s sys/${ORACLE_PW}@localhost:1521/XE as sysdba" \
       2>/dev/null | grep -qE '[[:space:]]1[[:space:]]*$'; then
       echo "Oracle respondio en intento $i"
       return 0
@@ -35,7 +35,7 @@ if [ "${SQL_ONLY:-0}" != "1" ]; then
     podman pull "$IMAGE"
     podman run -d \
       --name "$CONTAINER" \
-      -p 1521:1521 \
+      -p 1522:1521 \
       -e "ORACLE_PASSWORD=${ORACLE_PW}" \
       --shm-size=1g \
       "$IMAGE"

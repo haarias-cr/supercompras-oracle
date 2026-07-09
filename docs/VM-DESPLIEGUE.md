@@ -1,6 +1,10 @@
 # SuperCompras — Despliegue en VM lab
 
-Oracle XE se ejecuta en **Podman** (contenedor `supercompras-xe`).
+Oracle XE se ejecuta en **Podman** (contenedor `supercompras-xe`), publicado en el
+puerto **1522** del host (el puerto 1521 estándar está ocupado en la VM compartida
+por un contenedor Docker `oracle-xe` ajeno a este proyecto). Dentro del contenedor
+el listener sigue escuchando en el puerto interno 1521; solo cambia el mapeo hacia
+el host.
 
 ## Requisitos
 
@@ -67,3 +71,9 @@ Resultado esperado: **2** sedes en dev, **4** en prod.
 - `PDB_SCPROD` requiere `FILE_NAME_CONVERT` al crear.
 - Conectar al PDB directamente (`@localhost/XEPDB1`).
 - Datafiles con prefijo `{PDB}_ts_*` para evitar colisiones entre PDBs.
+- Puerto host **1522** → puerto interno del contenedor **1521**
+  (`podman run -p 1522:1521 ...`). Los comandos ejecutados con
+  `podman exec` dentro del contenedor siguen usando `@localhost/<pdb>`
+  sin puerto explícito, porque ahí el listener está en 1521. Solo las
+  conexiones **desde fuera** del contenedor (ej. un cliente SQL en la
+  VM host) deben apuntar a `localhost:1522`.

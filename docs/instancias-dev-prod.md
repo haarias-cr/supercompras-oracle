@@ -28,6 +28,15 @@ ALTER PLUGGABLE DATABASE ALL SAVE STATE;
 
 Si la VM no admite multitenancy, replicar la estructura con dos usuarios propietarios en un único PDB.
 
+## Avance 2: volumen sintético en producción
+
+`sql/prod/06_volumen_sintetico.sql` agrega ~3000 ventas, ~5950 líneas de
+detalle y ~1800 movimientos de inventario a `PDB_SCPROD`, distribuidos en los
+últimos 18 meses. Es necesario para que índices y particiones (ver
+`sql/shared/06_indices.sql` y `sql/shared/08_particiones.sql`) tengan un
+volumen de datos realista sobre el cual medir su efecto. `XEPDB1` (dev) se
+mantiene con el seed original y pequeño.
+
 ## Validación rápida
 
 ```sql
