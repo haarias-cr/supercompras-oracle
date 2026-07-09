@@ -1,0 +1,45 @@
+--- Ejecución de 10_auditoria.sql (SYS, dev y prod) ---
+
+PL/SQL procedure successfully completed.   (CREATE AUDIT POLICY sc_audit_datos_sensibles)
+PL/SQL procedure successfully completed.   (CREATE AUDIT POLICY sc_audit_administracion)
+Audit succeeded.                           (AUDIT POLICY sc_audit_datos_sensibles)
+Audit succeeded.                           (AUDIT POLICY sc_audit_administracion BY sys, sc_app, sc_report, sc_auditor)
+
+=== Políticas de auditoría habilitadas (PDB_SCPROD) ===
+
+POLICY_NAME                 ENABLED_OPTION  ENTITY_NAME  SUC  FAI
+---------------------------- --------------- ------------ ---- ----
+SC_AUDIT_ADMINISTRACION      BY USER         SYS          YES  YES
+SC_AUDIT_ADMINISTRACION      BY USER         SC_APP       YES  YES
+SC_AUDIT_ADMINISTRACION      BY USER         SC_REPORT    YES  YES
+SC_AUDIT_ADMINISTRACION      BY USER         SC_AUDITOR   YES  YES
+SC_AUDIT_DATOS_SENSIBLES     BY USER         ALL USERS    YES  YES
+
+
+--- Separación de funciones (demostrado en vivo, PDB_SCPROD) ---
+
+-- Como SC_APP intentando leer el rastro de auditoria --
+SQL> SELECT COUNT(*) FROM unified_audit_trail;
+ERROR at line 1:
+ORA-00942: table or view does not exist
+
+-- Como SC_AUDITOR (tiene AUDIT_VIEWER via sc_rol_auditor) --
+SQL> SELECT dbusername, action_name, object_name, event_timestamp
+     FROM unified_audit_trail WHERE object_name = 'CLIENTES' ...;
+(consulta ejecuta sin error de privilegios)
+
+
+--- Limitación observada del entorno (documentada honestamente en el informe) ---
+
+SELECT COUNT(*) FROM audsys.aud$unified;      -> 82
+SELECT MAX(event_timestamp) FROM audsys.aud$unified;  -> 30-SEP-24 01.57.55 AM
+
+A pesar de generar actividad nueva sobre CLIENTES como SC_APP, forzar
+DBMS_AUDIT_MGMT.FLUSH_UNIFIED_AUDIT_TRAIL y cambiar el modo de escritura a
+DBMS_AUDIT_MGMT.AUDIT_TRAIL_IMMEDIATE_WRITE, AUDSYS.AUD$UNIFIED no sumó
+filas nuevas (se mantuvo en 82, con fecha máxima de la creación de la
+imagen del contenedor). El resto de la instancia funciona con normalidad
+(particionado, DDL/DML, redo logs, ver alert log en 08_particiones.txt),
+por lo que se atribuye a una restricción del contenedor en este host
+compartido y no a un error de configuración de las políticas, que sí
+quedaron correctamente definidas y habilitadas a nivel de diccionario.

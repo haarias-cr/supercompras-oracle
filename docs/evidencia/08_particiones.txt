@@ -1,0 +1,85 @@
+--- Ejecución de 08_particiones.sql + 08b_limpieza.sql (dev y prod) ---
+
+Materialized view dropped.        (mv_ventas_producto_sede, se recrea al final)
+Table altered.                    (drop FK fk_det_venta)
+Table renamed.                    (ventas -> ventas_old)
+Table renamed.                    (venta_detalle -> venta_detalle_old)
+Table altered.  x7                (constraints e indices renombrados _old)
+Table created.                    (ventas particionada RANGE INTERVAL)
+Table altered.                    (identity BY DEFAULT ON NULL)
+3005 rows created.
+Commit complete.
+Table altered.                    (identity ALWAYS, START WITH LIMIT VALUE)
+Table created.                    (venta_detalle particionada REFERENCE)
+Table altered.
+5953 rows created.
+Commit complete.
+Table altered.
+Index created.  x6                (locales sobre venta_detalle/ventas)
+Table renamed.                    (trans_inventario -> trans_inventario_old)
+Table altered. x3
+Table created.                    (trans_inventario particionada RANGE INTERVAL)
+Table altered.
+1800 rows created.
+Commit complete.
+Table altered.
+Index created. x2
+Materialized view created.        (mv_ventas_producto_sede recreada)
+Index created. x2
+PL/SQL procedure successfully completed. x3   (DBMS_STATS.GATHER_TABLE_STATS)
+
+=== Validacion de conteos (PDB_SCPROD) ===
+
+TABLA              ANTES    DESPUES
+---------------- ---------- ----------
+ventas                3005       3005
+venta_detalle          5953       5953
+trans_inventario       1800       1800
+
+08b_limpieza.sql:
+Index dropped. x2
+Table dropped. x3
+Tablas antiguas eliminadas. Particionado confirmado.
+
+
+=== Particiones creadas (PDB_SCPROD, extracto) ===
+
+TABLE_NAME         PARTITION_NAME     HIGH_VALUE
+------------------ ------------------ ---------------------------
+VENTAS             P_VENTAS_INICIAL   TIMESTAMP '2025-01-01 00:00:00'
+VENTAS             SYS_P328 ... SYS_P346   (18 particiones mensuales, ene-2025 a ago-2026)
+TRANS_INVENTARIO   P_TRANS_INICIAL    TIMESTAMP '2025-01-01 00:00:00'
+TRANS_INVENTARIO   SYS_P347 ... SYS_P365   (19 particiones mensuales)
+
+40 rows selected (VENTAS + TRANS_INVENTARIO combinadas).
+
+
+=== Poda de particiones (partition pruning), PDB_SCPROD ===
+
+-- Consulta acotada a un mes: poda de particiones (PARTITION RANGE SINGLE) --
+SELECT * FROM ventas
+WHERE fecha_hora >= DATE '2026-06-01' AND fecha_hora < DATE '2026-07-01';
+
+------------------------------------------------------------------------------------------------------------------------------------
+| Id  | Operation                                  | Name                 | Rows | Cost | Pstart| Pstop |
+------------------------------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT                           |                      |  142 |    2 |       |       |
+|   1 |  PARTITION RANGE SINGLE                     |                      |  142 |    2 |    19 |    19 |
+|   2 |   TABLE ACCESS BY LOCAL INDEX ROWID BATCHED | VENTAS               |  142 |    2 |    19 |    19 |
+|*  3 |    INDEX SKIP SCAN                          | IX_VENTAS_SEDE_FECHA |  142 |    1 |    19 |    19 |
+------------------------------------------------------------------------------------------------------------------------------------
+
+-- Consulta sin filtro de fecha: recorre todas las particiones --
+SELECT * FROM ventas WHERE id_sede = 1;
+
+------------------------------------------------------------------------------------------------------------------------------------
+| Id  | Operation                                  | Name                 | Rows | Cost | Pstart| Pstop  |
+------------------------------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT                           |                      |  720 |   10 |       |        |
+|   1 |  PARTITION RANGE ALL                        |                      |  720 |   10 |     1 |1048575 |
+|   2 |   TABLE ACCESS BY LOCAL INDEX ROWID BATCHED | VENTAS               |  720 |   10 |     1 |1048575 |
+|*  3 |    INDEX RANGE SCAN                         | IX_VENTAS_SEDE_FECHA |  720 |    5 |     1 |1048575 |
+------------------------------------------------------------------------------------------------------------------------------------
+
+Resumen: con filtro de fecha, Oracle accede a una sola particion
+(Pstart=Pstop=19) en vez de recorrer las 19 disponibles.

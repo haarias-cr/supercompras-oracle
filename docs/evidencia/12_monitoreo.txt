@@ -1,0 +1,42 @@
+--- Ejecución de 12_monitoreo.sql (sc_app + SYS, PDB_SCPROD) ---
+
+=== 2. Espacio por tabla/particion (extracto: 57 particiones, 8 MB c/u) ===
+
+SEGMENT_NAME       PARTITION_NAME   SEGMENT_TYPE     MB
+------------------ ---------------- ---------------- ----
+TRANS_INVENTARIO   SYS_P347..P365   TABLE PARTITION  8   (19 particiones)
+VENTAS             SYS_P328..P346   TABLE PARTITION  8   (19 particiones, algunas 0)
+VENTA_DETALLE      SYS_P328..P346   TABLE PARTITION  8   (19 particiones)
+
+57 rows selected.
+
+=== 3. Uso de tablespaces (PDB_SCPROD, tras carga sintética) ===
+
+TABLESPACE_NAME    MB_USADOS
+------------------ ----------
+TS_VENTAS              311.81
+TS_INVENTARIO           154.81
+TS_CATALOGO                .94
+TS_PERSONAL                .63
+TS_PROMOCIONES              .31
+TS_PROVEEDORES              .31
+
+6 rows selected.
+
+=== 4. Consultas mas costosas en el cursor cache (V$SQL, schema SC_APP) ===
+
+SQL_ID        EXECUTIONS BUFFER_GETS       MS  SQL_TEXT
+------------- ---------- ----------- --------  ------------------------------------------------------------
+1h01kr7pr427s          1        5431    42.46  SELECT tablespace_name, ROUND(SUM(bytes)/1024/1024, 2) AS mb
+gy3g8726tswnb          1        1098    28.08  SELECT segment_name, partition_name, segment_type, ROUND(byt
+70awadhu74qud          1         670     5.54  SELECT COUNT(*) FROM ventas
+f1drtdrvdjzmz          1         467    35.97  SELECT * FROM venta_detalle WHERE id_venta = 1500
+g4y6nw3tts7cc          2         142     5.27  BEGIN DBMS_APPLICATION_INFO.SET_MODULE(:1,NULL); END;
+
+Nota: SET AUTOTRACE TRACEONLY STATISTICS falló para SC_APP
+(SP2-0618: PLUSTRACE role no habilitado) — no crítico, ya que la
+evidencia de E/S antes/después se obtuvo con EXPLAIN PLAN
+(ver 06_indices.txt) y con V$SQL (buffer_gets reales, arriba).
+
+Resumen: el ajuste aplicado a partir de este monitoreo fue la creación
+de índices y particiones documentada en 06_indices.txt y 08_particiones.txt.

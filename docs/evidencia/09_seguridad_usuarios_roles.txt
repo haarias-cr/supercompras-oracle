@@ -1,0 +1,43 @@
+--- Ejecución de 09_seguridad_usuarios_roles.sql (SYS, dev y prod) ---
+
+PL/SQL procedure successfully completed.   (CREATE PROFILE sc_perfil_app)
+User altered.                              (sc_app -> PROFILE sc_perfil_app)
+User altered.                              (sc_report -> PROFILE sc_perfil_app)
+PL/SQL procedure successfully completed.   (CREATE ROLE sc_rol_auditor)
+Grant succeeded.  x6                       (SELECT sobre clientes, empleados,
+                                             ventas, venta_detalle,
+                                             trans_inventario, AUDIT_VIEWER)
+PL/SQL procedure successfully completed.   (CREATE USER sc_auditor)
+Grant succeeded.  x2                       (CREATE SESSION, sc_rol_auditor)
+
+=== Perfiles asignados ===
+
+USERNAME     PROFILE         ACCOUNT_STATUS
+------------ --------------- --------------
+SC_APP       SC_PERFIL_APP   OPEN
+SC_AUDITOR   SC_PERFIL_APP   OPEN
+SC_REPORT    SC_PERFIL_APP   OPEN
+
+=== Límites del perfil SC_PERFIL_APP ===
+
+RESOURCE_NAME             LIMIT
+------------------------- --------
+FAILED_LOGIN_ATTEMPTS     5
+IDLE_TIME                 30
+PASSWORD_GRACE_TIME       7
+PASSWORD_LIFE_TIME        90
+PASSWORD_LOCK_TIME        1
+PASSWORD_REUSE_MAX        5
+PASSWORD_REUSE_TIME       365
+SESSIONS_PER_USER         10
+(resto de recursos: DEFAULT)
+
+=== Roles y usuarios que los tienen asignados ===
+
+GRANTEE      GRANTED_ROLE
+------------ ----------------
+SC_AUDITOR   SC_ROL_AUDITOR
+SYS          SC_ROL_AUDITOR
+SYS          SC_ROL_OPERADOR
+SC_REPORT    SC_ROL_REPORTES
+SYS          SC_ROL_REPORTES

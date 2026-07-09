@@ -1,0 +1,122 @@
+=== ANTES: venta_detalle WHERE id_venta = 1500 (sc_app@PDB_SCPROD) ===
+
+Execution Plan
+----------------------------------------------------------
+Plan hash value: 3652859764
+
+-----------------------------------------------------------------------------------
+| Id  | Operation	  | Name	  | Rows  | Bytes | Cost (%CPU)| Time	  |
+-----------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT  |		  |	1 |    78 |	9   (0)| 00:00:01 |
+|*  1 |  TABLE ACCESS FULL| VENTA_DETALLE |	1 |    78 |	9   (0)| 00:00:01 |
+-----------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+   1 - filter("ID_VENTA"=1500)
+
+=== ANTES: productos WHERE id_categoria = 3 ===
+
+Execution Plan
+----------------------------------------------------------
+Plan hash value: 115766076
+
+-------------------------------------------------------------------------------
+| Id  | Operation	  | Name      | Rows  | Bytes | Cost (%CPU)| Time     |
+-------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT  |	      |     2 |   530 |     3	(0)| 00:00:01 |
+|*  1 |  TABLE ACCESS FULL| PRODUCTOS |     2 |   530 |     3	(0)| 00:00:01 |
+-------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+   1 - filter("ID_CATEGORIA"=3)
+
+=== ANTES: producto_proveedor WHERE id_proveedor = 2 ===
+
+Execution Plan
+----------------------------------------------------------
+Plan hash value: 4097286919
+
+----------------------------------------------------------------------------------------
+| Id  | Operation	  | Name	       | Rows  | Bytes | Cost (%CPU)| Time     |
+----------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT  |		       |     5 |   195 |     3	 (0)| 00:00:01 |
+|*  1 |  TABLE ACCESS FULL| PRODUCTO_PROVEEDOR |     5 |   195 |     3	 (0)| 00:00:01 |
+----------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+   1 - filter("ID_PROVEEDOR"=2)
+
+
+--- Ejecución de 06_indices.sql (dev y prod) ---
+
+Index created.  (x7, sobre productos, empleados, inventario, venta_detalle x2,
+                  producto_proveedor, promocion_producto)
+
+=== Índices creados (excluye VENTAS/TRANS_INVENTARIO, ver 08_particiones.sql) ===
+24 rows selected.
+
+
+--- DBMS_STATS.GATHER_SCHEMA_STATS(ownname => 'SC_APP', cascade => TRUE) ---
+PL/SQL procedure successfully completed.
+
+
+=== DESPUES: venta_detalle WHERE id_venta = 1500 ===
+
+Execution Plan
+----------------------------------------------------------
+Plan hash value: 3726562138
+
+--------------------------------------------------------------------------------------------------------
+| Id  | Operation			    | Name	       | Rows  | Bytes | Cost (%CPU)| Time     |
+--------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT		    |		       |     2 |    40 |     2	 (0)| 00:00:01 |
+|   1 |  TABLE ACCESS BY INDEX ROWID BATCHED| VENTA_DETALLE    |     2 |    40 |     2	 (0)| 00:00:01 |
+|*  2 |   INDEX RANGE SCAN		    | IX_DETALLE_VENTA |     2 |       |     1	 (0)| 00:00:01 |
+--------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+   2 - access("ID_VENTA"=1500)
+
+=== DESPUES: productos WHERE id_categoria = 3 ===
+
+Execution Plan
+----------------------------------------------------------
+Plan hash value: 421951556
+
+--------------------------------------------------------------------------------------------------------------
+| Id  | Operation			    | Name		     | Rows  | Bytes | Cost (%CPU)| Time     |
+--------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT		    |			     |	   2 |	  74 |	   2   (0)| 00:00:01 |
+|   1 |  TABLE ACCESS BY INDEX ROWID BATCHED| PRODUCTOS 	     |	   2 |	  74 |	   2   (0)| 00:00:01 |
+|*  2 |   INDEX RANGE SCAN		    | IX_PRODUCTOS_CATEGORIA |	   2 |	     |	   1   (0)| 00:00:01 |
+--------------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+   2 - access("ID_CATEGORIA"=3)
+
+=== DESPUES: producto_proveedor WHERE id_proveedor = 2 ===
+
+Execution Plan
+----------------------------------------------------------
+Plan hash value: 3699149205
+
+-------------------------------------------------------------------------------------------------------------
+| Id  | Operation			    | Name		    | Rows  | Bytes | Cost (%CPU)| Time     |
+-------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT		    |			    |	  5 |	 50 |	  2   (0)| 00:00:01 |
+|   1 |  TABLE ACCESS BY INDEX ROWID BATCHED| PRODUCTO_PROVEEDOR    |	  5 |	 50 |	  2   (0)| 00:00:01 |
+|*  2 |   INDEX RANGE SCAN		    | IX_PROVPROD_PROVEEDOR |	  5 |	    |	  1   (0)| 00:00:01 |
+-------------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+   2 - access("ID_PROVEEDOR"=2)
+
+
+Resumen: venta_detalle paso de TABLE ACCESS FULL (costo 9) a INDEX RANGE
+SCAN (costo 2) sobre 5953 filas reales de PDB_SCPROD.

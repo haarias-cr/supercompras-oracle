@@ -1,0 +1,49 @@
+--- Ejecución de 07_vistas_materializadas.sql (dev y prod) ---
+
+Materialized view log created.
+Materialized view created.        (MV_STOCK_TOTAL_PRODUCTO)
+Index created.                    (IX_MV_STOCK_PRODUCTO)
+Materialized view created.        (MV_VENTAS_PRODUCTO_SEDE)
+Index created.                    (IX_MV_VENTAS_SEDE)
+Index created.                    (IX_MV_VENTAS_PRODUCTO)
+
+=== Vistas materializadas creadas ===
+
+MVIEW_NAME               REFRESH_M REFRESH_ STALENESS  LAST_REF
+------------------------- --------- -------- ---------- --------
+MV_STOCK_TOTAL_PRODUCTO   DEMAND    FAST     FRESH      COMPLETE
+MV_VENTAS_PRODUCTO_SEDE   DEMAND    COMPLETE FRESH      COMPLETE
+
+=== Muestra MV_STOCK_TOTAL_PRODUCTO (top 5, PDB_SCPROD) ===
+
+ID_PRODUCTO STOCK_TOTAL  NUM_SEDES CNT_CANTIDAD
+----------- ----------- ---------- ------------
+          1          12          1            1
+          2          30          2            2
+          3          19          1            1
+          4          18          1            1
+          5          45          2            2
+
+
+--- Demo de REFRESH FAST (PDB_SCPROD) ---
+
+=== Antes del UPDATE ===
+ID_PRODUCTO STOCK_TOTAL  NUM_SEDES CNT_CANTIDAD
+----------- ----------- ---------- ------------
+          1          12          1            1
+
+UPDATE inventario SET cantidad = cantidad + 100 WHERE id_producto = 1 AND ROWNUM = 1;
+1 row updated.
+Commit complete.
+
+EXEC DBMS_MVIEW.REFRESH('MV_STOCK_TOTAL_PRODUCTO', 'F');
+PL/SQL procedure successfully completed.
+
+=== Despues del REFRESH FAST ===
+ID_PRODUCTO STOCK_TOTAL  NUM_SEDES CNT_CANTIDAD
+----------- ----------- ---------- ------------
+          1         112          1            1
+
+Resumen: el refresco rapido aplico solo el delta (12 -> 112) sin
+recalcular toda la vista, gracias al materialized view log con
+ROWID + SEQUENCE sobre INVENTARIO.

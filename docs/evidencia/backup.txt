@@ -1,0 +1,58 @@
+--- Activación de ARCHIVELOG (SYS, CDB root) ---
+
+SQL> SELECT log_mode FROM v$database;
+LOG_MODE
+------------
+NOARCHIVELOG
+
+ALTER SYSTEM SET db_recovery_file_dest_size = 10G SCOPE=BOTH;
+ALTER SYSTEM SET db_recovery_file_dest = '/opt/oracle/oradata/fast_recovery_area' SCOPE=BOTH;
+STARTUP MOUNT;
+ALTER DATABASE ARCHIVELOG;
+ALTER DATABASE OPEN;
+ALTER PLUGGABLE DATABASE ALL OPEN;
+ALTER PLUGGABLE DATABASE ALL SAVE STATE;
+
+SQL> SELECT log_mode FROM v$database;
+LOG_MODE
+------------
+ARCHIVELOG
+
+NAME          OPEN_MODE
+------------- ----------
+PDB$SEED      READ ONLY
+XEPDB1        READ WRITE
+PDB_SCPROD    READ WRITE
+
+
+--- Intento de usar RMAN (no disponible en la imagen slim) ---
+
+$ podman exec supercompras-xe bash -lc "rman target /"
+bash: rman: command not found
+
+$ ls /opt/oracle/product/21c/dbhomeXE/bin/ | grep -i rman
+(sin resultados)
+
+Confirmado: la imagen docker.io/gvenzl/oracle-xe:21-slim no incluye el
+binario rman. Se usó el método clásico BEGIN/END BACKUP en su lugar.
+
+
+--- Backup en caliente (scripts/vm/backup_hot.sh) ---
+
+ALTER DATABASE BEGIN BACKUP;
+(copia de datafiles del CDB root, XEPDB1, PDB_SCPROD, pdbseed y
+ tablespaces TS_* de la aplicación)
+ALTER DATABASE END BACKUP;
+ALTER DATABASE BACKUP CONTROLFILE TO '/opt/oracle/backup_avance2/control_backup.ctl';
+ALTER SYSTEM ARCHIVE LOG CURRENT;
+(copia de la Fast Recovery Area / archived logs)
+
+$ du -sh /opt/oracle/backup_avance2
+4.3G    /opt/oracle/backup_avance2
+
+$ podman cp supercompras-xe:/opt/oracle/backup_avance2 ~/supercompras-backups/backup_20260709_1144
+$ du -sh ~/supercompras-backups/*
+4.3G    /home/haarias/supercompras-backups/backup_20260709_1144
+
+Backup verificado fuera del contenedor, en el filesystem de la VM host.
+Procedimiento de recuperación documentado en docs/BACKUP-RECOVERY.md.

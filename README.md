@@ -49,7 +49,7 @@ chmod +x scripts/vm/setup_on_vm.sh
 bash scripts/vm/setup_on_vm.sh
 ```
 
-Detalle completo en [`docs/VM-DESPLIEGUE.md`](docs/VM-DESPLIEGUE.md). El contenedor publica el puerto host **1522** (interno sigue en 1521; ver nota en ese documento sobre el conflicto de puerto en la VM compartida).
+Detalle completo en [`docs/VM-DESPLIEGUE.md`](docs/VM-DESPLIEGUE.md). El contenedor publica el puerto host **1522** (interno sigue en 1521).
 
 ## Conexión (desde la VM)
 
@@ -78,6 +78,8 @@ sqlplus sc_app/<password>@localhost/PDB_SCPROD  # producción
 | 14 | `12_monitoreo.sql` | `SC_APP` / SYS |
 
 Plan de respaldo y recuperación: [`docs/BACKUP-RECOVERY.md`](docs/BACKUP-RECOVERY.md) (`scripts/vm/backup_hot.sh`).
+
+Salidas reales de cada script (`EXPLAIN PLAN`, conteos de validación, etc.): [`docs/evidencia/`](docs/evidencia/).
 
 ## Esquema resumido
 
