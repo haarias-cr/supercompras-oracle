@@ -1,0 +1,58 @@
+
+Session altered.
+
+=== 1. Logs de MV sobre las cuatro tablas base ===
+
+Materialized view log created.
+
+
+Materialized view log created.
+
+
+Materialized view log created.
+
+
+Materialized view log created.
+
+=== 2. Recrear la MV con refresco rapido y query rewrite ===
+
+Materialized view dropped.
+
+
+Materialized view created.
+
+
+Index created.
+
+
+Index created.
+
+=== 3. Verificacion: ambas MV quedan con metodo FAST ===
+
+MVIEW_NAME															 REFRESH_M REFRESH_
+-------------------------------------------------------------------------------------------------------------------------------- --------- --------
+STALENESS	    R
+------------------- -
+MV_STOCK_TOTAL_PRODUCTO 													 DEMAND    FAST
+FRESH		    N
+
+MV_VENTAS_PRODUCTO_SEDE 													 DEMAND    FAST
+FRESH		    Y
+
+
+=== 4. Demostracion: una venta nueva y refresco rapido ===
+Refresco FAST aplicado en 52 centisegundos
+Unidades vendidas (sede 1, producto 1): antes=415, despues=418
+
+PL/SQL procedure successfully completed.
+
+=== 5. El ultimo refresco debe registrarse como FAST ===
+
+MVIEW_NAME															 LAST_REF
+-------------------------------------------------------------------------------------------------------------------------------- --------
+STALENESS
+-------------------
+MV_VENTAS_PRODUCTO_SEDE 													 FAST
+FRESH
+
+

@@ -1,4 +1,4 @@
-# SuperCompras — Avance 1 y 2
+# SuperCompras — Proyecto completo (Avances 1, 2 y Entrega Final)
 
 **Administración de Base de Datos** · Universidad Fidelitas · Cuatrimestre II 2026
 
@@ -6,7 +6,7 @@
 
 ## ¿Qué es este proyecto?
 
-**SuperCompras** es una cadena de supermercados ficticia. Este repositorio contiene el **Avance 1** (diseño e implementación inicial) y el **Avance 2** (desnormalización, índices, particiones y seguridad) del trabajo final: la base de datos **Oracle** para inventario multisede, ventas, proveedores y promociones.
+**SuperCompras** es una cadena de supermercados ficticia. Este repositorio contiene las tres entregas del trabajo final: el **Avance 1** (diseño e implementación inicial), el **Avance 2** (desnormalización, índices, particiones y seguridad) y la **Entrega Final** (pruebas exhaustivas, prueba de carga, optimización de consultas y monitoreo operativo) de la base de datos **Oracle** para inventario multisede, ventas, proveedores y promociones.
 
 No es una aplicación web: es la **capa de datos** — tablas, tablespaces, usuarios, dos entornos (desarrollo y producción simulada) y consultas SQL de recuperación.
 
@@ -22,7 +22,9 @@ No es una aplicación web: es la **capa de datos** — tablas, tablespaces, usua
 | **Vistas materializadas** | `MV_STOCK_TOTAL_PRODUCTO` (fast refresh), `MV_VENTAS_PRODUCTO_SEDE` (complete refresh) |
 | **Particiones** | `VENTAS`/`TRANS_INVENTARIO` (RANGE INTERVAL mensual), `VENTA_DETALLE` (REFERENCE) |
 | **Seguridad** | Perfil de contraseñas, rol de auditoría, cifrado `DBMS_CRYPTO`, auditoría unificada |
-| **Backup** | ARCHIVELOG + backup en caliente (sin RMAN, no disponible en la imagen `slim`) |
+| **Backup** | ARCHIVELOG + backup en caliente (sin RMAN, no disponible en la imagen `slim`), automatizado por cron semanal |
+| **Pruebas** | Batería de 10 pruebas de integridad/transacciones + prueba de carga de 2 000 ventas con partición automática |
+| **Optimización de consultas** | Query rewrite vía MV y predicados sargables, medidos con `AUTOTRACE` |
 | **Diagramas** | ER, mapa de arquitectura y flujo venta → inventario (`fig1`–`fig3`) |
 
 ## Estructura del repositorio
@@ -76,6 +78,11 @@ sqlplus sc_app/<password>@localhost/PDB_SCPROD  # producción
 | 12 | `10_auditoria.sql` | SYS |
 | 13 | `11_cifrado.sql` | `SC_APP` |
 | 14 | `12_monitoreo.sql` | `SC_APP` / SYS |
+| 15 | `13_correcciones_mv.sql` | `SC_APP` |
+| 16 | `14_pruebas_integridad.sql` | `SC_APP` |
+| 17 | `15_prueba_carga.sql` (solo prod) | `SC_APP` |
+| 18 | `16_optimizacion_consultas.sql` | `SC_APP` |
+| 19 | `17_monitoreo_final.sql` | SYS |
 
 Plan de respaldo y recuperación: [`docs/BACKUP-RECOVERY.md`](docs/BACKUP-RECOVERY.md) (`scripts/vm/backup_hot.sh`).
 

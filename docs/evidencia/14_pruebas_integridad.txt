@@ -1,0 +1,95 @@
+
+Session altered.
+
+=== 1. Integridad referencial: detalle hacia venta inexistente (espera ORA-02291) ===
+INSERT INTO venta_detalle (id_venta, id_producto, cantidad, precio_unitario, subtotal)
+*
+ERROR at line 1:
+ORA-02291: integrity constraint (SC_APP.FK_DET_VENTA) violated - parent key not found
+
+
+=== 2. CHECK chk_det_cant: cantidad cero en detalle (espera ORA-02290) ===
+INSERT INTO venta_detalle (id_venta, id_producto, cantidad, precio_unitario, subtotal)
+*
+ERROR at line 1:
+ORA-02290: check constraint (SC_APP.CHK_DET_CANT) violated
+
+
+=== 3. CHECK chk_tipo_trans: tipo de transaccion invalido (espera ORA-02290) ===
+INSERT INTO trans_inventario (fecha_hora, tipo_transaccion, id_producto, id_sede, cantidad)
+*
+ERROR at line 1:
+ORA-02290: check constraint (SC_APP.CHK_TIPO_TRANS) violated
+
+
+=== 4. UNIQUE uq_prod_codigo: codigo de producto duplicado (espera ORA-00001) ===
+INSERT INTO productos (codigo, nombre, precio, id_categoria)
+*
+ERROR at line 1:
+ORA-00001: unique constraint (SC_APP.UQ_PROD_CODIGO) violated
+
+
+=== 5. NOT NULL: venta sin total (espera ORA-01400) ===
+       (SELECT MIN(id_metodo) FROM metodos_pago), NULL FROM dual
+                                                  *
+ERROR at line 5:
+ORA-01400: cannot insert NULL into ("SC_APP"."VENTAS"."TOTAL")
+
+
+=== 6. Atomicidad: una transaccion revertida no deja rastro ===
+Ventas antes=3006, despues del ROLLBACK=3006 (iguales: transaccion atomica)
+Detalles antes=5954, despues del ROLLBACK=5954
+
+PL/SQL procedure successfully completed.
+
+=== 7. Transaccion de venta completa: venta + detalle + salida de inventario ===
+Venta 3009 confirmada. Stock del producto 2 en sede 1: 12 -> 10
+
+PL/SQL procedure successfully completed.
+
+=== 8. Consistencia: total de cada venta vs suma de sus detalles ===
+
+DISCREPANCIAS
+-------------
+	    5
+
+=== 8b. Detalle de las discrepancias encontradas ===
+
+  ID_VENTA FECHA_HORA									    TOTAL SUMA_DETALLES
+---------- --------------------------------------------------------------------------- ---------- -------------
+	 1 2026-06-01 10:00:00								     5000	   5300
+	 2 2026-06-02 14:30:00								     3300	   3400
+	 3 2026-06-03 09:15:00								     4100	   4550
+	 4 2026-06-04 18:00:00								     2400	   3100
+	 5 2026-06-05 11:00:00								     6200	   6780
+
+=== 8c. Correccion: recalcular el total desde los detalles ===
+
+5 rows updated.
+
+
+Commit complete.
+
+=== 8d. Re-verificacion tras la correccion (espera 0) ===
+
+DISCREPANCIAS
+-------------
+	    0
+
+=== 9. Consistencia de inventario: sin cantidades negativas (espera 0) ===
+
+ NEGATIVOS
+----------
+	 0
+
+=== 10. Huerfanos: ventas sin detalle / detalles sin venta (espera 0 y 0) ===
+
+VENTAS_SIN_DETALLE
+------------------
+		 0
+
+
+DETALLES_HUERFANOS
+------------------
+		 0
+

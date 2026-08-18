@@ -1,0 +1,85 @@
+
+Session altered.
+
+=== 1. Estado ANTES de la carga ===
+
+    VENTAS   DETALLES PARTICIONES_VENTAS
+---------- ---------- ------------------
+      3007	 5955		      20
+
+
+TABLESPACE_NAME 		MB_USADOS
+------------------------------ ----------
+TS_INVENTARIO			   154.81
+TS_VENTAS			   311.81
+
+=== 2. Carga: 2000 ventas (con 1-3 detalles c/u) en los ultimos 30 dias ===
+2000 ventas insertadas en 2.98 s (671 ventas/s)
+
+PL/SQL procedure successfully completed.
+
+=== 3. Estado DESPUES: conteos y particiones creadas automaticamente ===
+
+    VENTAS   DETALLES PARTICIONES_VENTAS
+---------- ---------- ------------------
+      5007	 9928		      21
+
+=== 4. Refresco FAST de las MV tras la carga masiva ===
+MV_VENTAS_PRODUCTO_SEDE refresco FAST: .25 s
+MV_STOCK_TOTAL_PRODUCTO refresco FAST: .05 s
+
+PL/SQL procedure successfully completed.
+
+
+MVIEW_NAME															 LAST_REF
+-------------------------------------------------------------------------------------------------------------------------------- --------
+STALENESS
+-------------------
+MV_STOCK_TOTAL_PRODUCTO 													 FAST
+FRESH
+
+MV_VENTAS_PRODUCTO_SEDE 													 FAST
+FRESH
+
+
+=== 5. Reestadisticas del esquema tras la carga ===
+
+PL/SQL procedure successfully completed.
+
+=== 6. El indice de detalle sigue siendo el plan elegido tras la carga ===
+SP2-0618: Cannot find the Session Identifier.  Check PLUSTRACE role is enabled
+SP2-0611: Error enabling STATISTICS report
+
+Execution Plan
+----------------------------------------------------------
+Plan hash value: 3237500605
+
+-------------------------------------------------------------------------------------------------------------------------------
+| Id  | Operation				   | Name	      | Rows  | Bytes | Cost (%CPU)| Time     | Pstart| Pstop |
+-------------------------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT			   |		      |     2 |    40 |     2	(0)| 00:00:01 |       |       |
+|   1 |  PARTITION REFERENCE SINGLE		   |		      |     2 |    40 |     2	(0)| 00:00:01 |   KEY |   KEY |
+|   2 |   TABLE ACCESS BY LOCAL INDEX ROWID BATCHED| VENTA_DETALLE    |     2 |    40 |     2	(0)| 00:00:01 |   KEY |   KEY |
+|*  3 |    INDEX RANGE SCAN			   | IX_DETALLE_VENTA |     1 |       |     1	(0)| 00:00:01 |   KEY |   KEY |
+-------------------------------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   3 - access("ID_VENTA"=5000)
+
+=== 7. Crecimiento de espacio tras la carga ===
+
+TABLESPACE_NAME 		MB_USADOS
+------------------------------ ----------
+TS_INVENTARIO			   154.81
+TS_VENTAS			   328.75
+
+=== 3b. Ultimas 3 particiones de VENTAS (la numero 21, de agosto 2026, es nueva) ===
+
+PARTITION_NAME	     HIGH_VALUE 			      PARTITION_POSITION
+-------------------- ---------------------------------------- ------------------
+SYS_P328	     TIMESTAMP' 2026-07-01 00:00:00'			      19
+SYS_P343	     TIMESTAMP' 2026-08-01 00:00:00'			      20
+SYS_P698	     TIMESTAMP' 2026-09-01 00:00:00'			      21
+

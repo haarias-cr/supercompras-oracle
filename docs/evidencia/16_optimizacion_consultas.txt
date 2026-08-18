@@ -1,0 +1,224 @@
+
+Session altered.
+
+
+PL/SQL procedure successfully completed.
+
+=== 1a. Reporte agregado SIN query rewrite (une las 4 tablas base) ===
+
+Session altered.
+
+
+44 rows selected.
+
+
+Execution Plan
+----------------------------------------------------------
+Plan hash value: 3779793347
+
+-------------------------------------------------------------------------------------------------------------------------------------------
+| Id  | Operation					   | Name		  | Rows  | Bytes | Cost (%CPU)| Time	  | Pstart| Pstop |
+-------------------------------------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT				   |			  |    32 |  2304 |   201   (3)| 00:00:01 |	  |	  |
+|   1 |  HASH GROUP BY					   |			  |    32 |  2304 |   201   (3)| 00:00:01 |	  |	  |
+|*  2 |   HASH JOIN					   |			  |    32 |  2304 |   200   (2)| 00:00:01 |	  |	  |
+|   3 |    MERGE JOIN					   |			  |    32 |  1568 |   197   (3)| 00:00:01 |	  |	  |
+|   4 |     TABLE ACCESS BY INDEX ROWID 		   | SEDES		  |	4 |    68 |	2   (0)| 00:00:01 |	  |	  |
+|   5 |      INDEX FULL SCAN				   | SYS_C008315	  |	4 |	  |	1   (0)| 00:00:01 |	  |	  |
+|*  6 |     SORT JOIN					   |			  |    32 |  1024 |   195   (3)| 00:00:01 |	  |	  |
+|   7 |      VIEW					   | VW_GBC_16		  |    32 |  1024 |   194   (2)| 00:00:01 |	  |	  |
+|   8 |       HASH GROUP BY				   |			  |    32 |   672 |   194   (2)| 00:00:01 |	  |	  |
+|   9 |        MERGE JOIN				   |			  |  9928 |   203K|   192   (1)| 00:00:01 |	  |	  |
+|  10 | 	SORT JOIN				   |			  |  9928 |   135K|   127   (0)| 00:00:01 |	  |	  |
+|  11 | 	 PARTITION REFERENCE ALL		   |			  |  9928 |   135K|   127   (0)| 00:00:01 |	1 |1048575|
+|  12 | 	  TABLE ACCESS BY LOCAL INDEX ROWID BATCHED| VENTA_DETALLE	  |  9928 |   135K|   127   (0)| 00:00:01 |	1 |1048575|
+|  13 | 	   INDEX FULL SCAN			   | IX_DETALLE_VENTA	  |  9928 |	  |    28   (0)| 00:00:01 |	1 |1048575|
+|* 14 | 	SORT JOIN				   |			  |  5007 | 35049 |    65   (2)| 00:00:01 |	  |	  |
+|  15 | 	 VIEW					   | index$_join$_001	  |  5007 | 35049 |    64   (0)| 00:00:01 |	  |	  |
+|* 16 | 	  HASH JOIN				   |			  |	  |	  |	       |	  |	  |	  |
+|  17 | 	   PARTITION RANGE ALL			   |			  |  5007 | 35049 |    59   (0)| 00:00:01 |	1 |1048575|
+|  18 | 	    INDEX FAST FULL SCAN		   | IX_VENTAS_SEDE_FECHA |  5007 | 35049 |    59   (0)| 00:00:01 |	1 |1048575|
+|  19 | 	   INDEX FAST FULL SCAN 		   | PK_VENTAS		  |  5007 | 35049 |    21   (0)| 00:00:01 |	  |	  |
+|  20 |    TABLE ACCESS FULL				   | PRODUCTOS		  |    11 |   253 |	3   (0)| 00:00:01 |	  |	  |
+-------------------------------------------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   2 - access("P"."ID_PRODUCTO"="ITEM_2")
+   6 - access("S"."ID_SEDE"="ITEM_1")
+       filter("S"."ID_SEDE"="ITEM_1")
+  14 - access("D"."ID_VENTA"="V"."ID_VENTA")
+       filter("D"."ID_VENTA"="V"."ID_VENTA")
+  16 - access(ROWID=ROWID)
+
+Note
+-----
+   - this is an adaptive plan
+
+
+Statistics
+----------------------------------------------------------
+	123  recursive calls
+	 15  db block gets
+	307  consistent gets
+	  0  physical reads
+       2708  redo size
+       3064  bytes sent via SQL*Net to client
+	 74  bytes received via SQL*Net from client
+	  4  SQL*Net roundtrips to/from client
+	 10  sorts (memory)
+	  0  sorts (disk)
+	 44  rows processed
+
+=== 1b. La misma consulta CON query rewrite (usa la MV) ===
+
+Session altered.
+
+
+44 rows selected.
+
+
+Execution Plan
+----------------------------------------------------------
+Plan hash value: 531732321
+
+--------------------------------------------------------------------------------------------------------
+| Id  | Operation		     | Name		       | Rows  | Bytes | Cost (%CPU)| Time     |
+--------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT	     |			       |    44 |  2156 |     3	 (0)| 00:00:01 |
+|   1 |  MAT_VIEW REWRITE ACCESS FULL| MV_VENTAS_PRODUCTO_SEDE |    44 |  2156 |     3	 (0)| 00:00:01 |
+--------------------------------------------------------------------------------------------------------
+
+
+Statistics
+----------------------------------------------------------
+	102  recursive calls
+	 22  db block gets
+	 32  consistent gets
+	  0  physical reads
+       4024  redo size
+       3000  bytes sent via SQL*Net to client
+	 74  bytes received via SQL*Net from client
+	  4  SQL*Net roundtrips to/from client
+	 10  sorts (memory)
+	  0  sorts (disk)
+	 44  rows processed
+
+=== 2a. Predicado NO sargable: TRUNC(fecha_hora) recorre TODAS las particiones ===
+
+70 rows selected.
+
+
+Execution Plan
+----------------------------------------------------------
+Plan hash value: 1593401555
+
+----------------------------------------------------------------------------------------------
+| Id  | Operation	    | Name   | Rows  | Bytes | Cost (%CPU)| Time     | Pstart| Pstop |
+----------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT    |	     |	  50 |	1100 |	5455   (1)| 00:00:01 |	     |	     |
+|   1 |  PARTITION RANGE ALL|	     |	  50 |	1100 |	5455   (1)| 00:00:01 |	   1 |1048575|
+|*  2 |   TABLE ACCESS FULL | VENTAS |	  50 |	1100 |	5455   (1)| 00:00:01 |	   1 |1048575|
+----------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   2 - filter(TRUNC(INTERNAL_FUNCTION("FECHA_HORA"))=TO_DATE(' 2026-08-10 00:00:00',
+	      'syyyy-mm-dd hh24:mi:ss'))
+
+
+Statistics
+----------------------------------------------------------
+	 10  recursive calls
+	  5  db block gets
+	777  consistent gets
+	368  physical reads
+       1004  redo size
+       3361  bytes sent via SQL*Net to client
+	 96  bytes received via SQL*Net from client
+	  6  SQL*Net roundtrips to/from client
+	  0  sorts (memory)
+	  0  sorts (disk)
+	 70  rows processed
+
+=== 2b. Predicado sargable equivalente: rango explicito, poda a UNA particion ===
+
+70 rows selected.
+
+
+Execution Plan
+----------------------------------------------------------
+Plan hash value: 3492984612
+
+-----------------------------------------------------------------------------------------------------------------------------------
+| Id  | Operation				   | Name		  | Rows  | Bytes | Cost (%CPU)| Time	  | Pstart| Pstop |
+-----------------------------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT			   |			  |    68 |  1496 |    63   (0)| 00:00:01 |	  |	  |
+|   1 |  PARTITION RANGE SINGLE 		   |			  |    68 |  1496 |    63   (0)| 00:00:01 |    21 |    21 |
+|   2 |   TABLE ACCESS BY LOCAL INDEX ROWID BATCHED| VENTAS		  |    68 |  1496 |    63   (0)| 00:00:01 |    21 |    21 |
+|*  3 |    INDEX SKIP SCAN			   | IX_VENTAS_SEDE_FECHA |    68 |	  |	5   (0)| 00:00:01 |    21 |    21 |
+-----------------------------------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   3 - access("FECHA_HORA">=TIMESTAMP' 2026-08-10 00:00:00.000000000' AND "FECHA_HORA"<TIMESTAMP' 2026-08-11
+	      00:00:00.000000000')
+       filter("FECHA_HORA">=TIMESTAMP' 2026-08-10 00:00:00.000000000' AND "FECHA_HORA"<TIMESTAMP' 2026-08-11
+	      00:00:00.000000000')
+
+
+Statistics
+----------------------------------------------------------
+	  8  recursive calls
+	  0  db block gets
+	 74  consistent gets
+	  0  physical reads
+	  0  redo size
+       3361  bytes sent via SQL*Net to client
+	 96  bytes received via SQL*Net from client
+	  6  SQL*Net roundtrips to/from client
+	  0  sorts (memory)
+	  0  sorts (disk)
+	 70  rows processed
+
+=== 3. Validacion final: indice compuesto + poda con el volumen completo ===
+
+
+Execution Plan
+----------------------------------------------------------
+Plan hash value: 2177543517
+
+------------------------------------------------------------------------------------------------------------------------------------
+| Id  | Operation				    | Name		   | Rows  | Bytes | Cost (%CPU)| Time	   | Pstart| Pstop |
+------------------------------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT			    |			   |	 1 |	18 |   246   (0)| 00:00:01 |	   |	   |
+|   1 |  SORT AGGREGATE 			    |			   |	 1 |	18 |		|	   |	   |	   |
+|   2 |   PARTITION RANGE SINGLE		    |			   |   285 |  5130 |   246   (0)| 00:00:01 |	21 |	21 |
+|   3 |    TABLE ACCESS BY LOCAL INDEX ROWID BATCHED| VENTAS		   |   285 |  5130 |   246   (0)| 00:00:01 |	21 |	21 |
+|*  4 |     INDEX RANGE SCAN			    | IX_VENTAS_SEDE_FECHA |   285 |	   |	 3   (0)| 00:00:01 |	21 |	21 |
+------------------------------------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   4 - access("ID_SEDE"=2 AND "FECHA_HORA">=TIMESTAMP' 2026-08-01 00:00:00.000000000' AND "FECHA_HORA"<TIMESTAMP'
+	      2026-09-01 00:00:00.000000000')
+
+
+Statistics
+----------------------------------------------------------
+	 10  recursive calls
+	  6  db block gets
+	256  consistent gets
+	  0  physical reads
+	876  redo size
+	655  bytes sent via SQL*Net to client
+	 52  bytes received via SQL*Net from client
+	  2  SQL*Net roundtrips to/from client
+	  0  sorts (memory)
+	  0  sorts (disk)
+	  1  rows processed
+

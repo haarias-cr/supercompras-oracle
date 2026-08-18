@@ -1,0 +1,30 @@
+=== Respaldo automatizado: entrada en crontab (domingos 2:30 am) ===
+30 2 * * 0 bash /home/haarias/supercompras-oracle/scripts/vm/backup_hot.sh >> /home/haarias/supercompras-backups/backup.log 2>&1
+
+=== Respaldos disponibles (retencion: ultimos 7) ===
+backup_20260709_1144
+backup_20260817_1843
+4.3G	/home/haarias/supercompras-backups/backup_20260709_1144
+9.3G	/home/haarias/supercompras-backups/backup_20260817_1843
+
+
+
+Database altered.
+
+
+
+
+
+
+
+Database altered.
+
+
+Database altered.
+
+
+System altered.
+
+
+Backup copiado fuera del contenedor: /home/haarias/supercompras-backups/backup_20260817_1843
+9.3G	/home/haarias/supercompras-backups/backup_20260817_1843
